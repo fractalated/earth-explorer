@@ -82,7 +82,14 @@
 
   #viewctl { position: absolute; top: 12px; right: 12px; width: 260px; z-index: 2; padding: 12px 14px;
     background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px;
-    backdrop-filter: blur(6px); box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px; }
+    backdrop-filter: blur(6px); box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px; transition: transform .3s ease; }
+  /* Slide the Viewing angle box up off the top edge; its tab stays on screen to bring it back. */
+  #viewctl.tucked { transform: translateY(calc(-100% - 12px)); }
+  #viewctl-tab { position: absolute; left: 50%; bottom: -27px; transform: translateX(-50%);
+    width: 64px; height: 26px; padding: 0; border-radius: 0 0 10px 10px; border-top: none;
+    background: var(--panel); color: var(--text); font-size: 14px; line-height: 1;
+    box-shadow: 4px 4px 14px rgba(0,0,0,.35); }
+  #viewctl-tab:hover { background: #2a313d; }
   #viewctl .vc-title { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
     color: var(--muted); margin-bottom: 8px; }
   #viewctl .vc-row { display: grid; grid-template-columns: 52px 1fr 44px; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -140,6 +147,7 @@
 </aside>
 
 <div id="viewctl" aria-label="Viewing angle">
+  <button id="viewctl-tab" aria-controls="viewctl" aria-expanded="true" title="Hide the viewing angle controls">▲</button>
   <div class="vc-title">Viewing angle</div>
   <label class="vc-row"><span>Tilt</span><input id="tilt" type="range" min="0" max="75" step="1" value="0"><span class="vc-val" id="tilt-val">0°</span></label>
   <label class="vc-row"><span>Rotate</span><input id="heading" type="range" min="-180" max="180" step="1" value="0"><span class="vc-val" id="heading-val">N</span></label>
@@ -757,6 +765,16 @@
     panelTab.textContent = tucked ? '›' : '‹';
     panelTab.title = tucked ? 'Show the panel' : 'Hide this panel';
     panelTab.setAttribute('aria-expanded', !tucked);
+  });
+
+  // Tuck the Viewing angle box up against the top edge of the screen, leaving just its tab.
+  const viewctl = document.getElementById('viewctl');
+  const viewctlTab = document.getElementById('viewctl-tab');
+  viewctlTab.addEventListener('click', () => {
+    const tucked = viewctl.classList.toggle('tucked');
+    viewctlTab.textContent = tucked ? '▼' : '▲';
+    viewctlTab.title = tucked ? 'Show the viewing angle controls' : 'Hide the viewing angle controls';
+    viewctlTab.setAttribute('aria-expanded', !tucked);
   });
 
   show('');
