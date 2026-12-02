@@ -72,7 +72,7 @@
   #info .hint { color: var(--muted); line-height: 1.45; }
   footer { padding: 8px 16px 12px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--panel-edge); line-height: 1.4; }
   .filebtn input { display: none; }
-  #close-tour[hidden] { display: none; }
+  #close-tour[hidden], #fullscreen[hidden] { display: none; }
   #toggle-panel { display: none; }
 
   #status { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3;
@@ -132,6 +132,7 @@
     </label>
     <button id="close-tour" title="Close this Google Earth file" hidden>✖ Close KMZ</button>
     <button id="labels" aria-pressed="false" title="Show or hide map labels (oceans, continents, countries, cities, borders)">🏷 Labels: Off</button>
+    <button id="fullscreen" title="Fill the whole screen (press again or Esc to go back)" hidden>⛶ Full screen</button>
   </div>
   <div id="search">
     <form id="search-form" role="search" autocomplete="off">
@@ -766,6 +767,26 @@
     panelTab.title = tucked ? 'Show the panel' : 'Hide this panel';
     panelTab.setAttribute('aria-expanded', !tucked);
   });
+
+  // Full screen: hides the browser's tabs, address bar and bookmarks. Press again (or Esc) to go back.
+  // Older Safari only has the webkit-prefixed version; iPhones don't allow it at all, so the button stays hidden there.
+  const root = document.documentElement;
+  const fsBtn = document.getElementById('fullscreen');
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+    fsBtn.hidden = false;
+    fsBtn.addEventListener('click', () => {
+      if (fsElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+    });
+    const syncFs = () => {
+      const on = !!fsElement();
+      fsBtn.textContent = on ? '⛶ Exit full screen' : '⛶ Full screen';
+      fsBtn.setAttribute('aria-pressed', on);
+    };
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+  }
 
   // Tuck the Viewing angle box up against the top edge of the screen, leaving just its tab.
   const viewctl = document.getElementById('viewctl');
