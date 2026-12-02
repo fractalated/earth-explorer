@@ -98,6 +98,16 @@
   #viewctl .vc-btns { display: flex; gap: 6px; }
   #viewctl .vc-btns button { flex: 1; padding: 6px 8px; }
 
+  /* Full screen: a faint corner icon that is always there; it brightens when you point at it. */
+  #fullscreen { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 36px; height: 36px; padding: 6px;
+    display: grid; place-items: center; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px; opacity: .45; transition: opacity .2s ease, background .2s ease; }
+  #fullscreen:hover, #fullscreen:focus-visible { opacity: 1; background: rgba(0,0,0,.55); }
+  #fullscreen svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.2;
+    stroke-linecap: round; stroke-linejoin: round; }
+  #fullscreen .fs-exit, #fullscreen[aria-pressed="true"] .fs-enter { display: none; }
+  #fullscreen[aria-pressed="true"] .fs-exit { display: inline; }
+
   /* keep Cesium's credits readable but out of the way */
   .cesium-viewer-bottom { left: 314px !important; transition: left .3s ease; }
   body.panel-tucked .cesium-viewer-bottom { left: 36px !important; }
@@ -107,6 +117,7 @@
     #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48vh; }
     #panel.tucked { transform: none; }
     #panel-tab { display: none; }
+    #fullscreen { right: 8px; bottom: calc(48vh + 16px); }
     #panel.collapsed #list, #panel.collapsed .row, #panel.collapsed #search, #panel.collapsed footer { display: none; }
     #toggle-panel { display: inline-block; float: right; margin-top: -2px; }
     .cesium-viewer-bottom { left: 8px !important; bottom: calc(48vh + 12px) !important; }
@@ -131,9 +142,7 @@
       <input id="file" type="file" accept=".kmz,.kml">
     </label>
     <button id="close-tour" title="Close this Google Earth file" hidden>✖ Close KMZ</button>
-    <button id="labels" aria-pressed="false" title="Show or hide map labels (oceans, continents, countries, cities, borders)">🏷 Labels: Off</button>
-    <button id="fullscreen" title="Fill the whole screen (press again or Esc to go back)" hidden>⛶ Full screen</button>
-  </div>
+    <button id="labels" aria-pressed="false" title="Show or hide map labels (oceans, continents, countries, cities, borders)">🏷 Labels: Off</button>  </div>
   <div id="search">
     <form id="search-form" role="search" autocomplete="off">
       <input id="search-box" type="search" placeholder="Search for a place…" aria-label="Search for a place"
@@ -157,6 +166,10 @@
     <button id="reset-view" title="North up and the standard viewing angle">↺ Reset view</button>
   </div>
 </div>
+
+<button id="fullscreen" title="Full screen (Esc to go back)" aria-label="Full screen" aria-pressed="false" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="fs-exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+</button>
 
 <div id="status">Loading the globe…</div>
 
@@ -781,8 +794,9 @@
     });
     const syncFs = () => {
       const on = !!fsElement();
-      fsBtn.textContent = on ? '⛶ Exit full screen' : '⛶ Full screen';
       fsBtn.setAttribute('aria-pressed', on);
+      fsBtn.title = on ? 'Exit full screen (Esc)' : 'Full screen (Esc to go back)';
+      fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
     };
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
