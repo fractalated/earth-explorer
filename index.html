@@ -24,7 +24,15 @@
   #panel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: 290px;
     display: flex; flex-direction: column; background: var(--panel);
     border: 1px solid var(--panel-edge); border-radius: 12px; backdrop-filter: blur(6px);
-    box-shadow: 0 8px 30px rgba(0,0,0,.45); z-index: 2; }
+    box-shadow: 0 8px 30px rgba(0,0,0,.45); z-index: 2; transition: transform .3s ease; }
+  /* Slide the panel off the left edge; its tab stays on screen to bring it back. */
+  #panel.tucked { transform: translateX(calc(-100% - 12px)); }
+  #panel-tab { position: absolute; top: 50%; right: -27px; transform: translateY(-50%);
+    width: 26px; height: 64px; padding: 0; border-radius: 0 10px 10px 0; border-left: none;
+    background: var(--panel); color: var(--text); font-size: 18px; line-height: 1;
+    box-shadow: 4px 4px 14px rgba(0,0,0,.35); }
+  #panel-tab:hover { background: #2a313d; }
+  #labels[aria-pressed="true"] { background: var(--active); border-color: rgba(245,197,66,.45); }
   #panel header { padding: 16px 16px 10px; border-bottom: 1px solid var(--panel-edge); }
   #panel .brand { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
   #panel h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: .2px; }
@@ -84,11 +92,14 @@
   #viewctl .vc-btns button { flex: 1; padding: 6px 8px; }
 
   /* keep Cesium's credits readable but out of the way */
-  .cesium-viewer-bottom { left: 314px !important; }
+  .cesium-viewer-bottom { left: 314px !important; transition: left .3s ease; }
+  body.panel-tucked .cesium-viewer-bottom { left: 36px !important; }
   .cesium-widget-credits { font-size: 10px; }
 
   @media (max-width: 720px) {
     #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48vh; }
+    #panel.tucked { transform: none; }
+    #panel-tab { display: none; }
     #panel.collapsed #list, #panel.collapsed .row, #panel.collapsed #search, #panel.collapsed footer { display: none; }
     #toggle-panel { display: inline-block; float: right; margin-top: -2px; }
     .cesium-viewer-bottom { left: 8px !important; bottom: calc(48vh + 12px) !important; }
@@ -100,6 +111,7 @@
 <div id="globe"></div>
 
 <aside id="panel">
+  <button id="panel-tab" aria-controls="panel" aria-expanded="true" title="Hide this panel">‹</button>
   <header>
     <button id="toggle-panel" aria-label="Show or hide the pin list">Hide</button>
     <div class="brand">🌎 Earth Explorer</div>
@@ -112,6 +124,7 @@
       <input id="file" type="file" accept=".kmz,.kml">
     </label>
     <button id="close-tour" title="Close this Google Earth file" hidden>✖ Close KMZ</button>
+    <button id="labels" aria-pressed="false" title="Show or hide map labels (oceans, continents, countries, cities, borders)">🏷 Labels: Off</button>
   </div>
   <div id="search">
     <form id="search-form" role="search" autocomplete="off">
@@ -180,7 +193,15 @@
       location.replace(url);
     });
   }
-  viewer.imageryLayers.addImageryProvider(await Cesium.ArcGisMapServerImageryProvider.fromUrl(LABELS));
+  // Map labels start hidden; the Labels button turns them on and off.
+  const labelsLayer = viewer.imageryLayers.addImageryProvider(await Cesium.ArcGisMapServerImageryProvider.fromUrl(LABELS));
+  labelsLayer.show = false;
+  const labelsBtn = document.getElementById('labels');
+  labelsBtn.addEventListener('click', () => {
+    labelsLayer.show = !labelsLayer.show;
+    labelsBtn.setAttribute('aria-pressed', labelsLayer.show);
+    labelsBtn.textContent = '🏷 Labels: ' + (labelsLayer.show ? 'On' : 'Off');
+  });
   viewer.scene.globe.depthTestAgainstTerrain = true;
   viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
 
@@ -726,6 +747,16 @@
   document.getElementById('toggle-panel').addEventListener('click', (ev) => {
     panel.classList.toggle('collapsed');
     ev.target.textContent = panel.classList.contains('collapsed') ? 'Show' : 'Hide';
+  });
+
+  // Tuck the panel against the left edge of the screen, leaving just its tab.
+  const panelTab = document.getElementById('panel-tab');
+  panelTab.addEventListener('click', () => {
+    const tucked = panel.classList.toggle('tucked');
+    document.body.classList.toggle('panel-tucked', tucked);
+    panelTab.textContent = tucked ? '›' : '‹';
+    panelTab.title = tucked ? 'Show the panel' : 'Hide this panel';
+    panelTab.setAttribute('aria-expanded', !tucked);
   });
 
   show('');
