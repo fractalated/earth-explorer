@@ -133,7 +133,7 @@
   <header>
     <button id="toggle-panel" aria-label="Show or hide the pin list">Hide</button>
     <div class="brand">🌎 Earth Explorer</div>
-    <h1 id="tour-title">No tour loaded</h1>
+    <h1 id="tour-title">No KML or KMZ is loaded</h1>
     <div class="sub">Drag to spin · Scroll or pinch to zoom · Ctrl + drag to tilt</div>
   </header>
   <div class="row">
@@ -380,7 +380,7 @@
   }
   function closeTour() {
     clearTour();
-    document.getElementById('tour-title').textContent = 'No tour loaded';
+    document.getElementById('tour-title').textContent = 'No KML or KMZ is loaded';
     document.title = 'Earth Explorer';
     document.getElementById('close-tour').hidden = true;
     buildList();
