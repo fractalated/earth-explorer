@@ -251,6 +251,61 @@
       : new Cesium.CallbackProperty(fn, false);
   }
 
+  // Cesium only drapes a KML path over the terrain when the file marks it <tessellate>.
+  // Without that, a "clamp to ground" path is drawn at sea level, and a path set
+  // "relative to ground" is measured from sea level too, so on land both end up
+  // hidden underground. Put them where Google Earth would.
+  function fixLines(lines) {
+    const now = Cesium.JulianDate.now();
+    lines.forEach(e => {
+      const line = e.polyline;
+      if (line.clampToGround && line.clampToGround.getValue(now)) return;
+      const pts = line.positions && line.positions.getValue(now);
+      if (!Array.isArray(pts) || pts.length < 2) return;
+      const cartos = pts.map(p => Cesium.Cartographic.fromCartesian(p));
+      if (cartos.every(c => Math.abs(c.height) < 1)) {
+        // A path on the ground: drape it over hills and valleys.
+        line.arcType = Cesium.ArcType.GEODESIC;
+        line.clampToGround = true;
+      } else if (hasTerrain) {
+        // A path with heights: raise any point below the ground so its height is
+        // measured from the ground there (e.g. "20 m above ground" over a 2,000 m hill).
+        Cesium.sampleTerrainMostDetailed(terrainProvider, cartos.map(c => c.clone())).then(ground => {
+          line.positions = ground.map((g, i) => {
+            const h = cartos[i].height;
+            return Cesium.Cartesian3.fromRadians(g.longitude, g.latitude,
+              h < g.height ? g.height + Math.max(h, 0) : h);
+          });
+        }).catch(err => console.warn('Could not raise a path above the terrain.', err));
+      }
+    });
+  }
+
+  // Cesium cannot draw the outline of a shape that is draped over the terrain, so it
+  // drops it. Shapes saved from Google Earth as outlines with no fill then vanish
+  // completely. Trace each outline with a line that hugs the ground.
+  function fixOutlines(ds, shapes) {
+    const now = Cesium.JulianDate.now();
+    const val = (p, d) => (p && p.getValue(now) !== undefined) ? p.getValue(now) : d;
+    shapes.forEach(e => {
+      const pg = e.polygon;
+      if (!val(pg.outline, false) || val(pg.perPositionHeight, false) || pg.height !== undefined) return;
+      const color = val(pg.outlineColor, Cesium.Color.WHITE);
+      const width = Math.max(val(pg.outlineWidth, 1), 1);
+      const rings = [];
+      (function walk(h) {
+        if (!h || !h.positions || h.positions.length < 2) return;
+        rings.push([...h.positions, h.positions[0]]);
+        (h.holes || []).forEach(walk);
+      })(val(pg.hierarchy));
+      rings.forEach(positions => ds.entities.add({
+        parent: e,
+        polyline: { positions, width, material: color, clampToGround: true, arcType: Cesium.ArcType.GEODESIC }
+      }));
+      pg.outline = false;
+    });
+  }
+
   async function loadTour(data) {
     show('Loading places…');
     try {
@@ -262,6 +317,8 @@
       await viewer.dataSources.add(ds);
 
       pins = ds.entities.values.filter(e => e.position && (e.billboard || e.point));
+      fixLines(ds.entities.values.filter(e => e.polyline && !pins.includes(e)));
+      fixOutlines(ds, ds.entities.values.filter(e => e.polygon));
       pins.forEach((e, i) => {
         // Remember where the pin touches the ground, then stand a flag pole straight up from there.
         const ground = Cesium.Cartographic.fromCartesian(e.position.getValue(Cesium.JulianDate.now()));
