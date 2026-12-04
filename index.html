@@ -306,7 +306,7 @@
     });
   }
 
-  async function loadTour(data) {
+  async function loadTour(data, fileName) {
     show('Loading places…');
     try {
       const ds = await Cesium.KmlDataSource.load(data, {
@@ -353,7 +353,8 @@
         });
       });
 
-      const title = (ds.name || 'Tour').replace(/\.km[lz]$/i, '');
+      // Use the title saved inside the file; if it has none, use the file's own name.
+      const title = (ds.name || fileName || 'Tour').replace(/\.km[lz]$/i, '');
       document.getElementById('tour-title').textContent = title;
       document.title = 'Earth Explorer · ' + title;
       buildList();
@@ -650,7 +651,9 @@
     if (!e) {
       info.innerHTML = pins.length
         ? '<div class="hint">Click a place in the list, or a pin on the globe, to fly there.</div>'
-        : '<div class="hint">Use <b>Open KMZ…</b> to load a .kmz or .kml file saved from Google Earth.</div>';
+        : tourSource
+          ? '<div class="hint">This file has no places to list. Its lines, shapes and images are shown on the globe.</div>'
+          : '<div class="hint">Use <b>Open KMZ…</b> to load a .kmz or .kml file saved from Google Earth.</div>';
       return;
     }
     const c = cartoOf(e);
@@ -691,7 +694,7 @@
 
   document.getElementById('file').addEventListener('change', (ev) => {
     const f = ev.target.files[0];
-    if (f) loadTour(f);
+    if (f) loadTour(f, f.name);
     ev.target.value = '';
   });
 
